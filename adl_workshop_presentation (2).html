@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced ADL Scheduling Workshop</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            --secondary-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --accent-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --warm-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --dark-gradient: linear-gradient(135deg, #434343 0%, #000000 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow-light: rgba(0, 0, 0, 0.1);
+            --shadow-heavy: rgba(0, 0, 0, 0.3);
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --accent-blue: #667eea;
+            --accent-purple: #764ba2;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--primary-gradient);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        .presentation-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            padding: 60px 80px;
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            backdrop-filter: blur(20px);
+            background: rgba(255, 255, 255, 0.05);
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            animation: slideInRight 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        @keyframes slideInRight {
+            from { 
+                opacity: 0; 
+                transform: translateX(100px) scale(0.95);
+                filter: blur(10px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateX(0) scale(1);
+                filter: blur(0);
+            }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            33% { transform: translateY(-20px) rotate(1deg); }
+            66% { transform: translateY(-10px) rotate(-1deg); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.6), 0 0 80px rgba(102, 126, 234, 0.3); }
+        }
+
+        .slide::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3), transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3), transparent 50%),
+                        radial-gradient(circle at 40% 40%, rgba(120, 219, 226, 0.2), transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        h1 {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 800;
+            background: var(--primary-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 40px;
+            letter-spacing: -0.02em;
+            text-shadow: 0 0 40px rgba(102, 126, 234, 0.5);
+            animation: glow 3s ease-in-out infinite;
+        }
+
+        h2 {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 700;
+            background: var(--secondary-gradient);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 50px;
+            text-align: center;
+            position: relative;
+        }
+
+        h2::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 6px;
+            background: var(--secondary-gradient);
+            border-radius: 3px;
+            box-shadow: 0 0 20px rgba(79, 172, 254, 0.5);
+        }
+
+        h3 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 600;
+            color: var(--accent-blue);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: clamp(1.4rem, 3vw, 1.8rem);
+            font-weight: 300;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 60px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 40px;
+            margin: 40px 0;
+            flex-grow: 1;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 25px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--accent-gradient);
+            box-shadow: 0 0 20px rgba(67, 233, 123, 0.5);
+        }
+
+        .card:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.2);
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .card:nth-child(even) {
+            animation-delay: -3s;
+        }
+
+        .procedure-container {
+            counter-reset: step-counter;
+            display: grid;
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .procedure-step {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            padding: 35px;
+            border-radius: 20px;
+            border-left: 6px solid;
+            border-image: var(--secondary-gradient) 1;
+            position: relative;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+
+        .procedure-step::before {
+            content: counter(step-counter);
+            counter-increment: step-counter;
+            position: absolute;
+            left: -25px;
+            top: 35px;
+            width: 50px;
+            height: 50px;
+            background: var(--secondary-gradient);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.4rem;
+            box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
+        }
+
+        .procedure-step:hover {
+            transform: translateX(20px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            margin: 20px 0;
+            padding: 20px 30px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border-left: 4px solid var(--accent-blue);
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        li::before {
+            content: '→';
+            color: var(--accent-blue);
+            font-weight: bold;
+            margin-right: 15px;
+            font-size: 1.3rem;
+            transition: all 0.3s ease;
+        }
+
+        li:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(10px);
+            border-left-color: #43e97b;
+        }
+
+        li:hover::before {
+            color: #43e97b;
+            transform: scale(1.2);
+        }
+
+        .highlight-box {
+            background: rgba(255, 193, 7, 0.15);
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 193, 7, 0.5);
+            border-radius: 20px;
+            padding: 35px;
+            margin: 40px 0;
+            position: relative;
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 15px 40px rgba(255, 193, 7, 0.2);
+        }
+
+        .highlight-box::before {
+            content: '⚠️';
+            position: absolute;
+            top: -15px;
+            left: 35px;
+            background: var(--warm-gradient);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 1.4rem;
+            box-shadow: 0 10px 30px rgba(250, 112, 154, 0.4);
+        }
+
+        .navigation {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 20px 40px;
+            border-radius: 60px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            gap: 30px;
+            z-index: 1000;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        button {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 20px 50px rgba(102, 126, 234, 0.5);
+            background: var(--secondary-gradient);
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .slide-counter {
+            position: absolute;
+            top: 40px;
+            right: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 1.2rem;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .equipment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .equipment-item {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.95);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .equipment-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent-gradient);
+        }
+
+        .equipment-item:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: rgba(67, 233, 123, 0.6);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 25px 60px rgba(67, 233, 123, 0.3);
+        }
+
+        .logo-section {
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        .logo-placeholder {
+            width: 180px;
+            height: 180px;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+            font-weight: 800;
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+            animation: float 4s ease-in-out infinite;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .adl-types {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin: 60px 0;
+        }
+
+        .adl-type {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            padding: 35px;
+            border-radius: 25px;
+            text-align: center;
+            min-width: 180px;
+            border: 3px solid rgba(76, 175, 80, 0.5);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            color: rgba(255, 255, 255, 0.95);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .adl-type::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--accent-gradient);
+        }
+
+        .adl-type:hover {
+            transform: scale(1.1) rotate(2deg);
+            border-color: #43e97b;
+            box-shadow: 0 25px 60px rgba(67, 233, 123, 0.4);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .adl-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.5));
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 6px;
+            background: var(--primary-gradient);
+            transition: width 0.3s ease;
+            z-index: 1001;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .slide-transition {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: var(--primary-gradient);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .slide-transition.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .floating-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: particleFloat 15s linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-10vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .slide {
+                padding: 40px 50px;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+            
+            .adl-types {
+                gap: 25px;
+            }
+            
+            .navigation {
+                bottom: 30px;
+                padding: 15px 30px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .slide {
+                padding: 30px 25px;
+            }
+            
+            .navigation {
+                bottom: 20px;
+                padding: 12px 25px;
+                gap: 20px;
+            }
+            
+            button {
+                padding: 12px 25px;
+                font-size: 1rem;
+            }
+            
+            .slide-counter {
+                top: 20px;
+                right: 25px;
+                padding: 10px 20px;
+                font-size: 1rem;
+            }
+            
+            .equipment-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 20px;
+            }
+        }
+
+        /* Full Screen Mode */
+        .fullscreen-btn {
+            position: fixed;
+            top: 40px;
+            left: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            position: fixed;
+            top: 100px;
+            left: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="slide-transition" id="slideTransition"></div>
+    
+    <button class="fullscreen-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen">⛶</button>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">🌙</button>
+
+    <div class="presentation-container">
+        <!-- Floating Particles -->
+        <div class="floating-particles" id="particles"></div>
+
+        <!-- Slide 1: Title -->
+        <div class="slide active">
+            <div class="slide-counter">1 / 12</div>
+            <div class="logo-section">
+                <div class="logo-placeholder">SBAHC</div>
+            </div>
+            <h1>Activities of Daily Living</h1>
+            <div class="subtitle">Advanced Scheduling & Implementation Workshop</div>
+            <div class="subtitle">Sultan Bin Abdulaziz Humanitarian City</div>
+            
+            <div class="content-grid">
+                <div class="card">
+                    <h3>🎯 Workshop Objectives</h3>
+                    <ul>
+                        <li>Master comprehensive ADL scheduling procedures</li>
+                        <li>Develop advanced interdisciplinary collaboration skills</li>
+                        <li>Implement cutting-edge documentation systems</li>
+                        <li>Execute evidence-based carry-over strategies</li>
+                        <li>Optimize patient outcomes through technology integration</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>👥 Target Professionals</h3>
+                    <ul>
+                        <li>Senior Occupational Therapists & Specialists</li>
+                        <li>Certified OT Assistants</li>
+                        <li>Advanced Practice Nurses</li>
+                        <li>Interdisciplinary Rehabilitation Teams</li>
+                        <li>Quality Improvement Coordinators</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: Advanced ADL Framework -->
+        <div class="slide">
+            <div class="slide-counter">2 / 12</div>
+            <h2>Advanced ADL Framework</h2>
+            
+            <div class="highlight-box">
+                <strong>Evidence-Based Definition:</strong> Activities of Daily Living represent the fundamental occupational performance areas that determine an individual's functional independence and quality of life within their environmental context.
+            </div>
+            
+            <div class="adl-types">
+                <div class="adl-type">
+                    <div class="adl-icon">🛁</div>
+                    <strong>Bathing & Hygiene</strong>
+                    <p>Personal cleansing, grooming, oral care</p>
+                </div>
+                <div class="adl-type">
+                    <div class="adl-icon">👕</div>
+                    <strong>Dressing</strong>
+                    <p>Clothing selection, donning, fastening</p>
+                </div>
+                <div class="adl-type">
+                    <div class="adl-icon">🚽</div>
+                    <strong>Toileting</strong>
+                    <p>Bladder/bowel management, catheter care</p>
+                </div>
+                <div class="adl-type">
+                    <div class="adl-icon">🍽️</div>
+                    <strong>Feeding & Nutrition</strong>
+                    <p>Meal preparation, eating, swallowing</p>
+                </div>
+                <div class="adl-type">
+                    <div class="adl-icon">↔️</div>
+                    <strong>Functional Mobility</strong>
+                    <p>Transfers, positioning, bed mobility</p>
+                </div>
+            </div>
+
+            <div class="content-grid">
+                <div class="card">
+                    <h3>🎯 Strategic Purpose</h3>
+                    <p>Establish world-class guidelines for scheduling and conducting evidence-based ADL interventions that integrate seamlessly with nursing practice patterns and multidisciplinary care coordination.</p>
+                </div>
+                <div class="card">
+                    <h3>🔍 Person-Centered Focus</h3>
+                    <p>Comprehensive assessment and documentation of patient preferences, cultural considerations, cognitive abilities, motor skills, and environmental factors that influence ADL performance.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Enhanced Policy Architecture -->
+        <div class="slide">
+            <div class="slide-counter">3 / 12</div>
+            <h2>Enhanced Policy Architecture</h2>
+            
+            <div class="content-grid">
+                <div class="card">
+                    <h3>📋 Policy IIP-5.402 Advanced Framework</h3>
+                    <ul>
+                        <li><strong>Version:</strong> 9.0 (May 2024) - Latest Standards</li>
+                        <li><strong>Strategic Owner:</strong> Rehabilitation Services Division</li>
+                        <li><strong>Scope:</strong> All Clinical & Allied Health Professionals</li>
+                        <li><strong>Review Cycle:</strong> Annual with Continuous Improvement</li>
+                        <li><strong>Compliance:</strong> Mandatory Training & Certification</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>🤝 Integrated Care Model</h3>
+                    <p>Advanced collaborative framework where Occupational Therapy specialists partner with nursing professionals to deliver precision-based ADL interventions for complex patients with multiple comorbidities and activity limitations.</p>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <strong>Innovation Core:</strong> Patient-centered, culturally responsive, technology-enhanced care delivery that adapts to individual preferences, cognitive capacity, physical abilities, and psychosocial needs.
+            </div>
+
+            <div class="content-grid">
+                <div class="card">
+                    <h3>📖 International Standards Integration</h3>
+                    <ul>
+                        <li><strong>JCI:</strong> Joint Commission International Hospital Standards 7th Edition</li>
+                        <li><strong>CBAHI:</strong> Saudi Health Council Accreditation Standards</li>
+                        <li><strong>CARF:</strong> Commission on Accreditation of Rehabilitation Facilities</li>
+                        <li><strong>WHO ICF:</strong> International Classification of Functioning Framework</li>
+                        <li><strong>OTPF-4:</strong> Occupational Therapy Practice Framework 4th Edition</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>🏆 Quality Excellence Metrics</h3>
+                    <ul>
+                        <li>Patient satisfaction scores ≥95%</li>
+                        <li>Functional independence measure improvements</li>
+                        <li>Reduced length of stay indicators</li>
+                        <li>Zero preventable complications</li>
+                        <li>100% documentation compliance</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Advanced Procedure Workflow -->
+        <div class="slide">
+            <div class="slide-counter">4 / 12</div>
+            <h2>Advanced Procedure Workflow</h2>
+            
+            <div class="procedure-container">
+                <div class="procedure-step">
+                    <strong>Comprehensive Patient Assessment & Risk Stratification</strong><br>
+                    Multi-domain evaluation including cognitive screening, motor function testing, environmental analysis, and psychosocial assessment to identify ADL limitations and intervention priorities
+                </div>
+                
+                <div class="procedure-step">
+                    <strong>Precision Session Scheduling & Resource Allocation</strong><br>
+                    Advanced scheduling protocols using interdisciplinary rehabilitation therapy management system with real-time availability tracking and resource optimization
+                </div>
+                
+                <div class="procedure-step">
+                    <strong>24+ Hour Pre-Planning & Team Coordination</strong><br>
+                    Mandatory advance scheduling with automated notifications, equipment preparation, and interdisciplinary team briefings to ensure optimal session outcomes
+                </div>
+                
+                <div class="procedure-step">
+                    <strong>Multi-Modal Communication Protocol</strong><br>
+                    Structured communication cascade including assigned nursing staff, patient/family, and support team members with detailed session specifications and learning objectives
+                </div>
+                
+                <div class="procedure-step">
+                    
